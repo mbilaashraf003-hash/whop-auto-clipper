@@ -69,20 +69,38 @@ def _post_via_upload_post(
 
 
 def _upload_temp_public_video(video_path: Path) -> str:
-    """Upload local MP4 to free temporary 24h direct-link host (litterbox.catbox.moe) for Zapier/Buffer."""
+    """Upload local MP4 to free temporary direct-link host (tmpfiles.org -> litterbox fallback)."""
+    # 1. Primary: tmpfiles.org (fast direct /dl/ MP4 link, works globally)
+    try:
+        with video_path.open("rb") as f:
+            resp = requests.post(
+                "https://tmpfiles.org/api/v1/upload",
+                files={"file": (video_path.name, f, "video/mp4")},
+                timeout=90,
+            )
+        resp.raise_for_status()
+        raw_url = str(resp.json().get("data", {}).get("url", "")).strip()
+        if raw_url.startswith("http"):
+            return raw_url.replace("http://", "https://").replace("tmpfiles.org/", "tmpfiles.org/dl/", 1)
+    except Exception:
+        pass
+
+    # 2. Fallback: litterbox.catbox.moe
     try:
         with video_path.open("rb") as f:
             resp = requests.post(
                 "https://litterbox.catbox.moe/resources/internals/api.php",
                 data={"reqtype": "fileupload", "time": "24h"},
                 files={"fileToUpload": (video_path.name, f, "video/mp4")},
-                timeout=120,
+                timeout=90,
             )
         resp.raise_for_status()
         url = resp.text.strip()
-        return url if url.startswith("http") else ""
+        if url.startswith("http"):
+            return url
     except Exception:
-        return ""
+        pass
+    return ""
 
 
 def _post_via_webhook(
@@ -102,6 +120,8 @@ def _post_via_webhook(
 
     public_base = os.getenv("PUBLIC_MEDIA_BASE_URL", "").rstrip("/")
     public_url = f"{public_base}/{video_path.name}" if public_base else _upload_temp_public_video(video_path)
+    if not public_url:
+        return PostResult(status="failed", error="Could not obtain a public video URL for webhook upload")
 
     payload = {
         "platform": platform,
@@ -119,7 +139,7 @@ def _post_via_webhook(
         return PostResult(
             status="posted" if data.get("post_url") else "queued",
             post_id=str(data.get("post_id", "")),
-            post_url=str(data.get("post_url", "")),
+            post_url=str(data.get("post_url") or public_url),
         )
     except Exception as exc:
         return PostResult(status="failed", error=f"Webhook error: {exc}")
