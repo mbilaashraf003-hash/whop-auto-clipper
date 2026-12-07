@@ -8,6 +8,9 @@ on:
     - cron: "0 19 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   generate-and-upload:
     runs-on: ubuntu-latest
@@ -28,7 +31,21 @@ jobs:
       - name: Install lightweight cloud dependencies
         run: pip install requests python-dotenv
 
-      - name: Generate fresh Whop-compliant clip & Auto-Upload to TikTok + IG + YouTube
+      - name: 1. Generate fresh Whop-compliant AI Lucia clip
+        run: python auto_cloud_run.py --generate-only
+
+      - name: 2. Host MP4 on GitHub Releases CDN (100% official, zero blocks)
+        id: host_mp4
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILENAME=$(python -c "import json; print(json.load(open('output/gta-lucia/latest_meta.json'))['filename'])")
+          FILEPATH=$(python -c "import json; print(json.load(open('output/gta-lucia/latest_meta.json'))['file_path'])")
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest Auto Clips" --notes "Automated Whop clips CDN"
+          gh release upload latest "$FILEPATH" --clobber
+          echo "video_url=https://github.com/${{ github.repository }}/releases/download/latest/${FILENAME}" >> "$GITHUB_OUTPUT"
+
+      - name: 3. Auto-Upload to TikTok + Instagram Reel via Zapier -> Buffer
         env:
           POSTING_WEBHOOK_URL: ${{ secrets.POSTING_WEBHOOK_URL }}
-        run: python auto_cloud_run.py
+        run: python auto_cloud_run.py --post-url "${{ steps.host_mp4.outputs.video_url }}"
