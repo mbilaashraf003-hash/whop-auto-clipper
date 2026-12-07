@@ -68,24 +68,19 @@ def _post_via_upload_post(
         return PostResult(status="failed", error=f"Upload-Post error: {exc}")
 
 
-def _upload_temp_public_video(video_path: Path) -> str:
-    """Upload local MP4 to free temporary direct-link host (tmpfiles.org -> litterbox fallback)."""
-    # 1. Primary: tmpfiles.org (fast direct /dl/ MP4 link, works globally)
+def _is_direct_media_url(url: str) -> bool:
+    """Verify the URL serves real video/binary bytes, not an HTML download page."""
     try:
-        with video_path.open("rb") as f:
-            resp = requests.post(
-                "https://tmpfiles.org/api/v1/upload",
-                files={"file": (video_path.name, f, "video/mp4")},
-                timeout=90,
-            )
-        resp.raise_for_status()
-        raw_url = str(resp.json().get("data", {}).get("url", "")).strip()
-        if raw_url.startswith("http"):
-            return raw_url.replace("http://", "https://").replace("tmpfiles.org/", "tmpfiles.org/dl/", 1)
+        r = requests.head(url, allow_redirects=True, timeout=15)
+        ct = (r.headers.get("Content-Type") or "").lower()
+        return r.status_code < 400 and "text/html" not in ct
     except Exception:
-        pass
+        return True
 
-    # 2. Fallback: litterbox.catbox.moe
+
+def _upload_temp_public_video(video_path: Path) -> str:
+    """Upload local MP4 to a free direct video/mp4 host for Zapier/Buffer."""
+    # 1. litterbox.catbox.moe (24h direct video/mp4 — works cleanly from GitHub Actions US servers)
     try:
         with video_path.open("rb") as f:
             resp = requests.post(
@@ -96,10 +91,42 @@ def _upload_temp_public_video(video_path: Path) -> str:
             )
         resp.raise_for_status()
         url = resp.text.strip()
-        if url.startswith("http"):
+        if url.startswith("http") and _is_direct_media_url(url):
             return url
     except Exception:
         pass
+
+    # 2. uguu.se (3h direct video/mp4)
+    try:
+        with video_path.open("rb") as f:
+            resp = requests.post(
+                "https://uguu.se/upload",
+                files={"files[]": (video_path.name, f, "video/mp4")},
+                timeout=90,
+            )
+        resp.raise_for_status()
+        url = str(resp.json()["files"][0]["url"]).strip()
+        if url.startswith("http") and _is_direct_media_url(url):
+            return url
+    except Exception:
+        pass
+
+    # 3. catbox.moe (permanent direct video/mp4)
+    try:
+        with video_path.open("rb") as f:
+            resp = requests.post(
+                "https://catbox.moe/user/api.php",
+                data={"reqtype": "fileupload"},
+                files={"fileToUpload": (video_path.name, f, "video/mp4")},
+                timeout=90,
+            )
+        resp.raise_for_status()
+        url = resp.text.strip()
+        if url.startswith("http") and _is_direct_media_url(url):
+            return url
+    except Exception:
+        pass
+
     return ""
 
 
