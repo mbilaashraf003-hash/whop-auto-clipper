@@ -1,0 +1,17 @@
+# Whop Clipping Automation — Python Dependencies
+# Core (100% Free Local Clipping)
+faster-whisper>=1.0.3
+yt-dlp>=2025.1.0
+requests>=2.32.0
+beautifulsoup4>=4.12.3
+python-dotenv>=1.0.1
+schedule>=1.2.2
+rich>=13.9.0
+
+# Optional: Face-aware smart cropping
+opencv-python-headless>=4.10.0
+
+# Optional: Official YouTube Shorts Auto-Upload (Free Quota)
+google-api-python-client>=2.150.0
+google-auth-oauthlib>=1.2.1
+google-auth-httplib2>=0.2.0

@@ -1,0 +1,58 @@
+{
+  "settings": {
+    "check_interval_minutes": 60,
+    "track_views_interval_minutes": 180,
+    "max_new_videos_per_run": 2,
+    "default_clips_per_video": 3,
+    "broll_folder": "assets/broll",
+    "watermarks_folder": "assets/watermarks",
+    "output_dir": "output",
+    "downloads_dir": "downloads"
+  },
+  "campaigns": [
+    {
+      "id": "demo-podcast-campaign",
+      "name": "Demo Whop Clipping Campaign",
+      "enabled": true,
+      "whop_url": "https://whop.com/discover/",
+      "cpm_usd": 2.0,
+      "min_views_for_payout": 1000,
+      "sources": {
+        "youtube_channels": [],
+        "youtube_urls": [],
+        "local_folder": "inbox/demo-podcast-campaign"
+      },
+      "requirements": {
+        "platforms": ["youtube_shorts", "tiktok", "instagram_reels"],
+        "min_duration_sec": 20,
+        "max_duration_sec": 58,
+        "clips_per_video": 3,
+        "style": "center_crop",
+        "captions": {
+          "enabled": true,
+          "style": "hormozi",
+          "font_name": "Arial Black",
+          "font_size": 76,
+          "highlight_color": "&H0000FFFF",
+          "primary_color": "&H00FFFFFF",
+          "words_per_chunk": 3
+        },
+        "watermark": {
+          "enabled": false,
+          "image_path": "",
+          "text": "",
+          "position": "top_right",
+          "opacity": 0.85
+        },
+        "hook_banner": {
+          "enabled": false,
+          "bg_color": "#FFD700",
+          "text_color": "#000000"
+        },
+        "required_hashtags": ["#clips", "#shorts", "#viral"],
+        "required_mentions": [],
+        "caption_template": "{title}\n\n{mentions} {hashtags}"
+      }
+    }
+  ]
+}

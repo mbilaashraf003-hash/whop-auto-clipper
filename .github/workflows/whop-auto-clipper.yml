@@ -1,0 +1,34 @@
+name: Whop AI Lucia Auto-Clipper & Uploader
+
+on:
+  # Runs 3x daily during US Tier-1 peak hours (6 PM, 9 PM, 12 AM Pakistan Time)
+  schedule:
+    - cron: "0 13 * * *"
+    - cron: "0 16 * * *"
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg & DejaVu fonts
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight cloud dependencies
+        run: pip install requests python-dotenv
+
+      - name: Generate fresh Whop-compliant clip & Auto-Upload to TikTok + IG + YouTube
+        env:
+          POSTING_WEBHOOK_URL: ${{ secrets.POSTING_WEBHOOK_URL }}
+        run: python auto_cloud_run.py
